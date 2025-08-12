@@ -1,0 +1,53 @@
+<!-- templates/index.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Nuance Prototype</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 2rem auto; }
+    .spectrum { display:flex; gap:8px; align-items:center; margin-top:1rem; }
+    .word { padding:8px 12px; border-radius:8px; background:#eee; min-width:70px; text-align:center; }
+    .controls { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Nuance — prototype</h1>
+  <p>Enter a word (e.g., <em>beautiful</em>) and click Show.</p>
+  <div class="controls">
+    <input id="q" placeholder="word">
+    <button onclick="show()">Show</button>
+  </div>
+
+  <div id="out"></div>
+
+  <script>
+    async function show(){
+      const q = document.getElementById('q').value.trim();
+      if(!q) return alert('enter a word');
+      const res = await fetch(`/cluster?word=${encodeURIComponent(q)}`);
+      const js = await res.json();
+      const out = document.getElementById('out');
+      if(js.error){ out.innerHTML = `<pre>${JSON.stringify(js, null, 2)}</pre>`; return; }
+      if(!js.ordered || js.ordered.length===0){ out.innerHTML = "<p>No candidates found.</p>"; return; }
+      const html = [];
+      html.push(`<h3>Spectrum for "${js.word}" (low → high)</h3>`);
+      html.push('<div class="spectrum">');
+      for(const item of js.ordered){
+        html.push(`<div class="word">${item.word}</div>`);
+      }
+      html.push('</div>');
+      // simple contrast card
+      const picks = js.ordered.slice(0,3).map(x=>x.word);
+      html.push('<h4>Quick Contrast</h4>');
+      html.push('<p>Pick the word that best fits: "The view from the cliff was ____."</p>');
+      html.push('<div>');
+      for(const p of picks){
+        html.push(`<button onclick="alert('You picked: ${p}')">${p}</button> `);
+      }
+      html.push('</div>');
+      out.innerHTML = html.join('');
+    }
+  </script>
+</body>
+</html>
